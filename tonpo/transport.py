@@ -101,6 +101,9 @@ class HttpTransport:
 
         # Success
         if 200 <= code < 300:
+            if not response.content.strip():
+                return {} # empty success body, e.g. pause/resume/delete
+                
             try:
                 return response.json()
             except ValueError as exc:

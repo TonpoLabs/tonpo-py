@@ -122,7 +122,7 @@ class TonpoClient:
 
     # Health
     async def check_health(self) -> tuple[bool, str]:
-        """Return True if the gateway is reachable and healthy."""
+        """Return (healthy, reason). The reason explains a failure."""
         self._ensure_started()
         try:
             data = await self._http.get("/health")
@@ -131,6 +131,13 @@ class TonpoClient:
         if isinstance(data, dict) and data.get("status") not in (None, "ok", "healthy"):
             return False, f"gateway reported status={data.get('status')!r}"
         return True, "ok"
+    
+    async def health_check(self) -> bool:
+        """Return True if the gateway is reachable and healthy.
+        Use check_health() when you need the reason for a failure.
+        """
+        healthy, _ = await self.check_health()
+        return healthy
 
     # User management
     async def create_user(self) -> UserCredentials:
