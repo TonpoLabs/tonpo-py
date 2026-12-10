@@ -121,14 +121,16 @@ class TonpoClient:
         await self.stop()
 
     # Health
-    async def health_check(self) -> bool:
+    async def check_health(self) -> tuple[bool, str]:
         """Return True if the gateway is reachable and healthy."""
         self._ensure_started()
         try:
-            await self._http.get("/health")
-            return True
-        except Exception:
-            return False
+            data = await self._http.get("/health")
+        except TonpoError as exc:
+            return False, f"{type(exc).__name__}: {exc}"
+        if isinstance(data, dict) and data.get("status") not in (None, "ok", "healthy"):
+            return False, f"gateway reported status={data.get('status')!r}"
+        return True, "ok"
 
     # User management
     async def create_user(self) -> UserCredentials:
@@ -148,7 +150,7 @@ class TonpoClient:
         logger.info("Created gateway user: %s", user_id)
         return UserCredentials(gateway_user_id=user_id, api_key=api_key)
 
-    # ==================== Account lifecycle ====================
+    #  Account lifecycle 
 
     async def create_account(
         self,
@@ -218,7 +220,12 @@ class TonpoClient:
         """
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            status = await self.get_account_status(account_id)
+            try:
+                status = await self.get_account_status(account_id)
+            except TonpoConnectionError as exc:
+                logger.warning("Status poll for %s failed, retrying: %s", account_id, exc)
+                await asyncio.sleep(poll_interval)
+                continue
             state = status.get("status", "")
 
             if state == "active":

@@ -110,7 +110,7 @@ class WebSocketClient:
             try:
                 self._connection = await websockets.connect(
                     self._config.ws_url,
-                    extra_headers=headers,
+                    additional_headers=headers,
                     open_timeout=self._config.connect_timeout,
                 )
                 self._connected = True
@@ -139,7 +139,10 @@ class WebSocketClient:
             if self._connection is None:
                 raise TonpoConnectionError("WebSocket connection is None")
             async for message in self._connection:
-                await self._dispatch(message)
+                try:
+                    await self._dispatch(message)
+                except Exception:
+                    logger.exception("Failed to dispatch gateway frame; listener continues")
         except ConnectionClosed as exc:
             try:
                 msg = str(exc)
@@ -161,6 +164,9 @@ class WebSocketClient:
             data = json.loads(raw)
         except json.JSONDecodeError:
             logger.error("Invalid JSON from gateway: %.100s", raw)
+            return
+        if not isinstance(data, dict):
+            logger.error("Non-object frame from gateway ignored: %.100s", raw)
             return
 
         msg_type = data.get("type")
@@ -286,16 +292,11 @@ class WebSocketClient:
         future: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
         self._pending[request_id] = future
 
-        if self._connection is None:
-            raise TonpoConnectionError("WebSocket connection is None")
-
-        await self._connection.send(json.dumps(payload))
-
         try:
+            await self._connection.send(json.dumps(payload))
             return await asyncio.wait_for(future, timeout=timeout)
-        except asyncio.TimeoutError:
+        finally:
             self._pending.pop(request_id, None)
-            raise
 
     async def subscribe(
         self,
