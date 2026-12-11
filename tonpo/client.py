@@ -1,22 +1,4 @@
 # tonpo-py/client.py
-"""
-Tonpo Python SDK — main client.
-
-Two usage patterns:
-
-  # Admin — no auth, for creating users
-  async with TonpoClient.admin(config) as client:
-      creds = await client.create_user()
-
-  # User — authenticated, for all trading operations
-  async with TonpoClient.for_user(config, api_key="...") as client:
-      account = await client.create_account("12345", "password", "ICMarkets-Demo")
-      await client.wait_for_active(account.account_id)
-      info    = await client.get_account_info()
-      pos     = await client.get_positions()
-      result  = await client.place_market_buy("EURUSD", volume=0.1)
-"""
-
 import asyncio
 import logging
 import time
@@ -26,8 +8,10 @@ from .exceptions import (
     AccountLoginFailedError,
     AccountTimeoutError,
     NotStartedError,
+    TonpoConnectionError,
     TonpoError,
 )
+
 from .models import (
     AccountCredentials,
     AccountInfo,

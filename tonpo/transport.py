@@ -35,7 +35,10 @@ class HttpTransport:
     async def start(self) -> None:
         self._client = httpx.AsyncClient(
             base_url=self._config.base_url,
-            timeout=httpx.Timeout(self._config.request_timeout, connect=self._config.connect_timeout),
+            timeout=httpx.Timeout(
+                self._config.request_timeout,
+                connect=self._config.connect_timeout,
+            ),
             limits=httpx.Limits(max_keepalive_connections=10),
         )
 
