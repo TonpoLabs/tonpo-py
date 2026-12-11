@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tonpo"
-version = "1.0.6"
+version = "1.0.7"
 description = "Python SDK for integrating with Tonpo Gateway, enabling secure access to MetaTrader 5 trading services."
 readme = "README.md"
 license = { text = "Proprietary" }
@@ -36,7 +36,7 @@ dev = [
 ]
 
 [project.urls]
-Homepage   = "https://cipherbridge.cloud"
+Homepage   = "https://www.cipherbridge.cloud"
 Repository = "https://github.com/TonpoLabs/tonpo-py"
 "Bug Tracker" = "https://github.com/TonpoLabs/tonpo-py/issues"
 

@@ -35,7 +35,10 @@ class HttpTransport:
     async def start(self) -> None:
         self._client = httpx.AsyncClient(
             base_url=self._config.base_url,
-            timeout=self._config.request_timeout,
+            timeout=httpx.Timeout(
+                self._config.request_timeout,
+                connect=self._config.connect_timeout,
+            ),
             limits=httpx.Limits(max_keepalive_connections=10),
         )
 
@@ -94,19 +97,28 @@ class HttpTransport:
             raise TonpoConnectionError(f"PATCH {path} failed: {e}") from e
 
     def _handle(self, response: httpx.Response) -> Any:
-        """Map HTTP status codes to SDK exceptions."""
         code = response.status_code
 
-        # Success
-        if code in (200, 201):
-            try:
-                return response.json()
-            except Exception:
-                return {}
-
-        # 204 No Content — success with empty body
         if code == 204:
             return {}
+
+        # Success
+        if 200 <= code < 300:
+            if not response.content.strip():
+                return {}  # empty success body, e.g. pause/resume/delete
+
+            try:
+                return response.json()
+            except ValueError as exc:
+                raise TonpoResponseError(
+                    f"Non-JSON {code} from {response.url.path} (proxy or maintenance page?)",
+                    status_code=code,
+                    raw=response.text[:300],
+                ) from exc
+
+        # 204 No Content — success with empty body
+        # if code == 204:
+        # return {}
 
         # Auth failure
         if code == 401:

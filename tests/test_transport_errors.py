@@ -498,9 +498,12 @@ class TestEdgeCases:
             router.get("/api/health").mock(return_value=httpx.Response(200, text="{invalid}"))
             t = HttpTransport(config)
             await t.start()
-            result = await t.get("/api/health")
-            await t.stop()
-            assert result == {}
+            try:
+                with pytest.raises(TonpoResponseError):
+                    await t.get("/api/health")
+            finally:
+                await t.stop()
+            #assert result == {}
 
     @pytest.mark.asyncio
     async def test_201_with_invalid_json(self, config):
@@ -509,9 +512,11 @@ class TestEdgeCases:
             router.post("/api/accounts").mock(return_value=httpx.Response(201, text="<!DOCTYPE>"))
             t = HttpTransport(config)
             await t.start()
-            result = await t.post("/api/accounts")
-            await t.stop()
-            assert result == {}
+            try:
+                with pytest.raises(TonpoResponseError):
+                    await t.post("/api/accounts")
+            finally:
+                await t.stop()
 
     @pytest.mark.asyncio
     async def test_error_with_null_status_code(self, config):
