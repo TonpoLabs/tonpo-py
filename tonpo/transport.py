@@ -98,15 +98,15 @@ class HttpTransport:
 
     def _handle(self, response: httpx.Response) -> Any:
         code = response.status_code
-        
+
         if code == 204:
             return {}
 
         # Success
         if 200 <= code < 300:
             if not response.content.strip():
-                return {} # empty success body, e.g. pause/resume/delete
-                
+                return {}  # empty success body, e.g. pause/resume/delete
+
             try:
                 return response.json()
             except ValueError as exc:
@@ -117,8 +117,8 @@ class HttpTransport:
                 ) from exc
 
         # 204 No Content — success with empty body
-        #if code == 204:
-            #return {}
+        # if code == 204:
+        # return {}
 
         # Auth failure
         if code == 401:
