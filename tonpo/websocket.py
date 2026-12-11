@@ -170,6 +170,9 @@ class WebSocketClient:
             return
 
         msg_type = data.get("type")
+        if not isinstance(msg_type, str):
+            logger.error("Frame without a string 'type' ignored: %.100s", raw)
+            return
         handlers: Dict[str, Callable[[Dict[str, Any]], Any]] = {
             "tick": self._on_tick,
             "quote": self._on_quote,
@@ -284,8 +287,11 @@ class WebSocketClient:
     # ==================== Commands ====================
 
     async def _send(self, payload: Dict[str, Any], timeout: float = 5.0) -> Dict[str, Any]:
-        if not self._connected or not self._connection:
+        if not self._connected or self._connection is None:
             await self.connect()
+        connection = self._connection
+        if connection is None:
+            raise TonpoConnectionError("WebSocket is not connected")
 
         request_id = str(uuid.uuid4())
         payload["request_id"] = request_id
@@ -293,7 +299,8 @@ class WebSocketClient:
         self._pending[request_id] = future
 
         try:
-            await self._connection.send(json.dumps(payload))
+            #await self._connection.send(json.dumps(payload))
+            await connection.send(json.dumps(payload))
             return await asyncio.wait_for(future, timeout=timeout)
         finally:
             self._pending.pop(request_id, None)
