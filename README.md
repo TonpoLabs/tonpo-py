@@ -2,7 +2,6 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/tonpo.svg)](https://pypi.org/project/tonpo/)
 [![Python](https://img.shields.io/pypi/pyversions/tonpo.svg)](https://pypi.org/project/tonpo/)
-[![License](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 
 Official Python SDK for the **Tonpo API**. Easily integrate MetaTrader 5 into your Python applications.
 
