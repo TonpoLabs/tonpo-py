@@ -299,7 +299,7 @@ class WebSocketClient:
         self._pending[request_id] = future
 
         try:
-            #await self._connection.send(json.dumps(payload))
+            # await self._connection.send(json.dumps(payload))
             await connection.send(json.dumps(payload))
             return await asyncio.wait_for(future, timeout=timeout)
         finally:
