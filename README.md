@@ -2,6 +2,7 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/tonpo.svg)](https://pypi.org/project/tonpo/)
 [![Python](https://img.shields.io/pypi/pyversions/tonpo.svg)](https://pypi.org/project/tonpo/)
+[![.github/workflows/quality-check.yml](https://github.com/TonpoLabs/tonpo-py/actions/workflows/quality-check.yml/badge.svg)](https://github.com/TonpoLabs/tonpo-py/actions/workflows/quality-check.yml)
 
 Official Python SDK for the **Tonpo API**. Easily integrate MetaTrader 5 into your Python applications.
 
