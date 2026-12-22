@@ -46,7 +46,7 @@ class WebSocketClient:
         self._connected = False
 
         # Pending request futures — keyed by request_id
-        self._pending: Dict[str, asyncio.Future[Any]] = {}
+        self._pending: Dict[str, asyncio.Future[Dict[str, Any]]] = {}
 
         # Price cache — updated by incoming ticks; read by get_symbol_price()
         self._price_cache: Dict[str, Dict[str, float]] = {}
@@ -295,13 +295,18 @@ class WebSocketClient:
 
         request_id = str(uuid.uuid4())
         payload["request_id"] = request_id
-        future: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+        future: asyncio.Future[Dict[str, Any]] = asyncio.get_running_loop().create_future()
         self._pending[request_id] = future
 
         try:
-            # await self._connection.send(json.dumps(payload))
+            #await self._connection.send(json.dumps(payload))
             await connection.send(json.dumps(payload))
-            return await asyncio.wait_for(future, timeout=timeout)
+            result = await asyncio.wait_for(future, timeout=timeout)
+            if not isinstance(result, dict):
+                raise TonpoResponseError(
+                    f"Expected an object response, got {type(result).__name__}"
+                )
+            return result
         finally:
             self._pending.pop(request_id, None)
 
