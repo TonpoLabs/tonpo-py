@@ -58,7 +58,22 @@ class TestHealthCheck:
             router.get("/health").mock(return_value=httpx.Response(200, json={"status": "ok"}))
             async with TonpoClient.admin(config) as client:
                 assert await client.health_check() is True
-
+    
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("body, expected", [
+        ({"status": "up"}, True),
+        ({"status": "UP"}, True),
+        ({"status": "degraded"}, False),
+        ({"timestamp": 1}, False),
+        ({}, False),
+    ])
+    async def test_health_status_values(self, config, body, expected):
+        with respx.mock(base_url=config.base_url) as router:
+            router.get("/health").mock(return_value=httpx.Response(200, json=body))
+            async with TonpoClient.admin(config) as client:
+                healthy, _ = await client.check_health()
+                assert healthy is expected
+            
     @pytest.mark.asyncio
     async def test_health_check_false_on_error(self, config):
         with respx.mock(base_url=config.base_url) as router:
