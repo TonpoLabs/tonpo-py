@@ -3,19 +3,19 @@
 Layer 1 — HttpTransport unit tests.
 All HTTP calls are intercepted by respx — no real network.
 """
-import pytest
+
 import httpx
+import pytest
 import respx
 
-from tonpo.transport import HttpTransport
-from tonpo.models import TonpoConfig
 from tonpo.exceptions import (
-    AuthenticationError,
     AccountNotFoundError,
+    AuthenticationError,
+    NotStartedError,
     TonpoConnectionError,
     TonpoResponseError,
-    NotStartedError,
 )
+from tonpo.transport import HttpTransport
 
 
 @pytest.fixture
@@ -33,8 +33,8 @@ async def started_transport(config):
 
 # ==================== Lifecycle ====================
 
-class TestTransportLifecycle:
 
+class TestTransportLifecycle:
     @pytest.mark.asyncio
     async def test_not_started_raises(self, transport):
         with pytest.raises(NotStartedError):
@@ -49,13 +49,13 @@ class TestTransportLifecycle:
 
     @pytest.mark.asyncio
     async def test_stop_when_not_started_is_safe(self, transport):
-        await transport.stop()   # must not raise
+        await transport.stop()  # must not raise
 
 
 # ==================== Auth header ====================
 
-class TestAuthHeader:
 
+class TestAuthHeader:
     @pytest.mark.asyncio
     async def test_no_api_key_no_header(self, config):
         t = HttpTransport(config)
@@ -84,8 +84,8 @@ class TestAuthHeader:
 
 # ==================== Status code → exception mapping ====================
 
-class TestStatusCodeMapping:
 
+class TestStatusCodeMapping:
     @pytest.mark.asyncio
     async def test_200_returns_json(self, config):
         with respx.mock(base_url=config.base_url) as router:
@@ -165,9 +165,7 @@ class TestStatusCodeMapping:
     async def test_422_raises_gateway_response_error_with_body(self, config):
         body = '{"error": "missing field mt5Login"}'
         with respx.mock(base_url=config.base_url) as router:
-            router.post("/api/accounts").mock(
-                return_value=httpx.Response(422, text=body)
-            )
+            router.post("/api/accounts").mock(return_value=httpx.Response(422, text=body))
             t = HttpTransport(config)
             await t.start()
             with pytest.raises(TonpoResponseError) as exc_info:

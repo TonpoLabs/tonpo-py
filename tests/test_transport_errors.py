@@ -3,19 +3,16 @@
 Extended transport layer error tests.
 Covers all HTTP error codes, HTML stripping, error message truncation, and connection failures.
 """
-import pytest
+
 import httpx
+import pytest
 import respx
 
-from tonpo.transport import HttpTransport
-from tonpo.models import TonpoConfig
 from tonpo.exceptions import (
-    AuthenticationError,
-    AccountNotFoundError,
     TonpoConnectionError,
     TonpoResponseError,
-    NotStartedError,
 )
+from tonpo.transport import HttpTransport
 
 
 @pytest.fixture
@@ -32,6 +29,7 @@ async def started_transport(config):
 
 
 # ==================== HTTP 4xx Client Errors ====================
+
 
 class TestClientErrors:
     """Test HTTP 4xx error responses — client-side errors."""
@@ -141,6 +139,7 @@ class TestClientErrors:
 
 # ==================== HTTP 5xx Server Errors ====================
 
+
 class TestServerErrors:
     """Test HTTP 5xx error responses — server-side errors."""
 
@@ -177,9 +176,7 @@ class TestServerErrors:
     async def test_502_bad_gateway(self, config):
         """HTTP 502 — gateway/proxy error."""
         with respx.mock(base_url=config.base_url) as router:
-            router.get("/api/health").mock(
-                return_value=httpx.Response(502, text="Bad Gateway")
-            )
+            router.get("/api/health").mock(return_value=httpx.Response(502, text="Bad Gateway"))
             t = HttpTransport(config)
             await t.start()
             with pytest.raises(TonpoResponseError) as exc_info:
@@ -231,6 +228,7 @@ class TestServerErrors:
 
 
 # ==================== HTML Error Pages (Nginx/Proxy) ====================
+
 
 class TestHtmlErrorPages:
     """Test HTML error page stripping (proxy/nginx errors)."""
@@ -312,6 +310,7 @@ class TestHtmlErrorPages:
 
 # ==================== Error Message Truncation ====================
 
+
 class TestErrorMessageTruncation:
     """Test that long error messages are truncated safely."""
 
@@ -367,6 +366,7 @@ class TestErrorMessageTruncation:
 
 
 # ==================== Connection Errors ====================
+
 
 class TestConnectionErrors:
     """Test network-level failures."""
@@ -435,6 +435,7 @@ class TestConnectionErrors:
 
 # ==================== HTTP Verb Error Paths ====================
 
+
 class TestHttpVerbErrorHandling:
     """Test error handling across all HTTP verbs."""
 
@@ -477,6 +478,7 @@ class TestHttpVerbErrorHandling:
 
 # ==================== Edge Cases ====================
 
+
 class TestEdgeCases:
     """Test unusual but valid scenarios."""
 
@@ -503,7 +505,7 @@ class TestEdgeCases:
                     await t.get("/api/health")
             finally:
                 await t.stop()
-            #assert result == {}
+            # assert result == {}
 
     @pytest.mark.asyncio
     async def test_201_with_invalid_json(self, config):
@@ -533,6 +535,7 @@ class TestEdgeCases:
 
 
 # ==================== Error Context & Debugging ====================
+
 
 class TestErrorContext:
     """Test that errors contain useful debugging info."""

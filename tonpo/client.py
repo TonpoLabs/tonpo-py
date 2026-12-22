@@ -25,6 +25,8 @@ from .websocket import WebSocketClient
 
 logger = logging.getLogger(__name__)
 
+HEALTHY_STATUSES: frozenset[str] = frozenset({"up", "ok", "healthy"})
+
 
 class TonpoClient:
     """
@@ -111,7 +113,10 @@ class TonpoClient:
             data = await self._http.get("/health")
         except TonpoError as exc:
             return False, f"{type(exc).__name__}: {exc}"
-        if isinstance(data, dict) and data.get("status") not in (None, "ok", "healthy"):
+        if not isinstance(data, dict):
+            return False, f"unexpected health response: {type(data).__name__}"
+        status = str(data.get("status", "")).lower()
+        if status not in HEALTHY_STATUSES:
             return False, f"gateway reported status={data.get('status')!r}"
         return True, "ok"
 

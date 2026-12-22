@@ -2,14 +2,14 @@
 """
 Shared pytest fixtures for all SDK test layers.
 """
+
 import pytest
-import httpx
 import respx
 
 from tonpo.models import TonpoConfig
 
 
-# Configs 
+# Configs
 @pytest.fixture
 def config():
     """Plain HTTP config used for mocked unit tests."""
@@ -19,7 +19,7 @@ def config():
         use_ssl=False,
         request_timeout=5.0,
         connect_timeout=2.0,
-        ws_reconnect_delay=0.01,   # fast reconnect in tests
+        ws_reconnect_delay=0.01,  # fast reconnect in tests
         max_reconnect_attempts=2,
     )
 
@@ -34,7 +34,7 @@ def ssl_config():
     )
 
 
-# Gateway mock 
+# Gateway mock
 @pytest.fixture
 def mock_gateway(config):
     """
