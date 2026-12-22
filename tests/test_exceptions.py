@@ -2,24 +2,26 @@
 """
 Layer 1 — Exception hierarchy tests.
 """
+
 import builtins
+
 import pytest
+
 from tonpo.exceptions import (
-    TonpoError,
-    NotStartedError,
-    AuthenticationError,
-    AccountNotFoundError,
     AccountLoginFailedError,
+    AccountNotFoundError,
     AccountTimeoutError,
+    AuthenticationError,
+    NotStartedError,
     OrderError,
-    TonpoConnectionError,
     SubscriptionError,
+    TonpoConnectionError,
+    TonpoError,
     TonpoResponseError,
 )
 
 
 class TestExceptionHierarchy:
-
     def test_all_inherit_from_base(self):
         for exc_class in [
             NotStartedError,
@@ -32,15 +34,20 @@ class TestExceptionHierarchy:
             SubscriptionError,
             TonpoResponseError,
         ]:
-            assert issubclass(exc_class, TonpoError), \
+            assert issubclass(exc_class, TonpoError), (
                 f"{exc_class.__name__} must inherit from TonpoError"
+            )
 
     def test_base_inherits_from_exception(self):
         assert issubclass(TonpoError, Exception)
 
     def test_catch_all_works(self):
-        for exc_class in [AuthenticationError, AccountLoginFailedError,
-                          TonpoConnectionError, OrderError]:
+        for exc_class in [
+            AuthenticationError,
+            AccountLoginFailedError,
+            TonpoConnectionError,
+            OrderError,
+        ]:
             with pytest.raises(TonpoError):
                 raise exc_class("test")
 
@@ -48,7 +55,7 @@ class TestExceptionHierarchy:
         # The SDK must NOT export a class named 'ConnectionError'
         # which would shadow builtins.ConnectionError
         assert TonpoConnectionError is not builtins.ConnectionError
-        assert TonpoConnectionError.__name__ == 'TonpoConnectionError'
+        assert TonpoConnectionError.__name__ == "TonpoConnectionError"
 
     def test_builtin_connection_error_still_works(self):
         # After importing from SDK, builtins.ConnectionError is intact
@@ -57,7 +64,6 @@ class TestExceptionHierarchy:
 
 
 class TestTonpoResponseError:
-
     def test_message_and_defaults(self):
         e = TonpoResponseError("bad gateway")
         assert str(e) == "bad gateway"

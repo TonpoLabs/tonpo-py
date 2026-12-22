@@ -8,20 +8,19 @@ These tests verify that the client:
 3. Handles edge cases in wait_for_active()
 4. Exposes bugs if validation is missing
 """
-import pytest
+
 import httpx
+import pytest
 import respx
 
 from tonpo.client import TonpoClient
-from tonpo.models import TonpoConfig
 from tonpo.exceptions import (
-    TonpoError,
     AccountTimeoutError,
-    AccountLoginFailedError,
+    TonpoError,
 )
 
-
 # ==================== Order Validation Tests ====================
+
 
 class TestOrderVolume:
     """Validate volume parameter in orders."""
@@ -29,7 +28,7 @@ class TestOrderVolume:
     @pytest.mark.asyncio
     async def test_market_order_zero_volume_should_be_rejected(self, config):
         """Zero volume should be rejected before sending to gateway.
-        
+
         Bug exposure: If not validated, bad order sent to gateway.
         """
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
@@ -37,7 +36,7 @@ class TestOrderVolume:
             router.post("/api/orders").mock(
                 return_value=httpx.Response(200, json={"ticket": 0, "success": False})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 # Test expectation: Should validate BEFORE calling gateway
                 # If bug exists: volume=0 is sent to gateway (bad)
@@ -63,7 +62,7 @@ class TestOrderVolume:
             router.post("/api/orders").mock(
                 return_value=httpx.Response(200, json={"ticket": 0, "success": False})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.place_market_buy("EURUSD", volume=-0.1)
@@ -78,10 +77,8 @@ class TestOrderVolume:
     async def test_limit_order_zero_volume_should_be_rejected(self, config):
         """Zero volume in limit orders should also be rejected."""
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
-            router.post("/api/orders").mock(
-                return_value=httpx.Response(200, json={"ticket": 0})
-            )
-            
+            router.post("/api/orders").mock(return_value=httpx.Response(200, json={"ticket": 0}))
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.place_limit_buy("EURUSD", volume=0, price=1.08)
@@ -93,10 +90,8 @@ class TestOrderVolume:
     async def test_stop_order_zero_volume_should_be_rejected(self, config):
         """Zero volume in stop orders should also be rejected."""
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
-            router.post("/api/orders").mock(
-                return_value=httpx.Response(200, json={"ticket": 0})
-            )
-            
+            router.post("/api/orders").mock(return_value=httpx.Response(200, json={"ticket": 0}))
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.place_stop_buy("EURUSD", volume=0, price=1.09)
@@ -111,15 +106,16 @@ class TestOrderVolume:
             route = router.post("/api/orders").mock(
                 return_value=httpx.Response(200, json={"ticket": 123, "success": True})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 # SDK should pass through to gateway (gateway validates)
                 result = await client.place_market_buy("EURUSD", volume=1000.0)
                 assert result.ticket == 123
-                
+
                 # Verify it was sent to gateway
                 assert route.called
                 import json
+
                 body = json.loads(route.calls[0].request.content)
                 assert body["volume"] == 1000.0
 
@@ -130,18 +126,20 @@ class TestOrderVolume:
             route = router.post("/api/orders").mock(
                 return_value=httpx.Response(200, json={"ticket": 123})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 result = await client.place_market_buy("EURUSD", volume=0.001)
                 assert result.ticket == 123
-                
+
                 # Verify small volume was sent
                 import json
+
                 body = json.loads(route.calls[0].request.content)
                 assert body["volume"] == 0.001
 
 
 # ==================== Limit/Stop Order Price Validation ====================
+
 
 class TestLimitStopOrderPrice:
     """Validate that limit/stop orders require price."""
@@ -150,10 +148,8 @@ class TestLimitStopOrderPrice:
     async def test_limit_buy_without_price_raises_error(self, config):
         """Limit order MUST have price."""
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
-            router.post("/api/orders").mock(
-                return_value=httpx.Response(200, json={"ticket": 0})
-            )
-            
+            router.post("/api/orders").mock(return_value=httpx.Response(200, json={"ticket": 0}))
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 # This should fail — price is required for limit orders
                 # Testing if price validation exists
@@ -172,10 +168,8 @@ class TestLimitStopOrderPrice:
     async def test_limit_buy_with_zero_price_should_be_rejected(self, config):
         """Zero price in limit order should be rejected."""
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
-            router.post("/api/orders").mock(
-                return_value=httpx.Response(200, json={"ticket": 0})
-            )
-            
+            router.post("/api/orders").mock(return_value=httpx.Response(200, json={"ticket": 0}))
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.place_limit_buy("EURUSD", volume=0.1, price=0)
@@ -190,10 +184,8 @@ class TestLimitStopOrderPrice:
     async def test_limit_sell_with_negative_price_should_be_rejected(self, config):
         """Negative price in limit order should be rejected."""
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
-            router.post("/api/orders").mock(
-                return_value=httpx.Response(200, json={"ticket": 0})
-            )
-            
+            router.post("/api/orders").mock(return_value=httpx.Response(200, json={"ticket": 0}))
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.place_limit_sell("EURUSD", volume=0.1, price=-1.05)
@@ -205,10 +197,8 @@ class TestLimitStopOrderPrice:
     async def test_stop_buy_with_zero_price_should_be_rejected(self, config):
         """Zero price in stop order should be rejected."""
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
-            router.post("/api/orders").mock(
-                return_value=httpx.Response(200, json={"ticket": 0})
-            )
-            
+            router.post("/api/orders").mock(return_value=httpx.Response(200, json={"ticket": 0}))
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.place_stop_buy("EURUSD", volume=0.1, price=0)
@@ -223,20 +213,22 @@ class TestLimitStopOrderPrice:
             route = router.post("/api/orders").mock(
                 return_value=httpx.Response(200, json={"ticket": 123})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 # Market orders don't use price, so passing it shouldn't break
                 result = await client.place_market_buy("EURUSD", volume=0.1)
                 assert result.ticket == 123
-                
+
                 # Verify price wasn't sent (shouldn't be in payload)
                 import json
+
                 body = json.loads(route.calls[0].request.content)
                 # Price should NOT be in market order payload
                 assert "price" not in body
 
 
 # ==================== Symbol Validation ====================
+
 
 class TestSymbolValidation:
     """Validate symbol parameter."""
@@ -245,10 +237,8 @@ class TestSymbolValidation:
     async def test_empty_symbol_should_be_rejected(self, config):
         """Empty symbol string should be rejected."""
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
-            router.post("/api/orders").mock(
-                return_value=httpx.Response(200, json={"ticket": 0})
-            )
-            
+            router.post("/api/orders").mock(return_value=httpx.Response(200, json={"ticket": 0}))
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.place_market_buy("", volume=0.1)
@@ -260,10 +250,8 @@ class TestSymbolValidation:
     async def test_none_symbol_should_be_rejected(self, config):
         """None symbol should be rejected."""
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
-            router.post("/api/orders").mock(
-                return_value=httpx.Response(200, json={"ticket": 0})
-            )
-            
+            router.post("/api/orders").mock(return_value=httpx.Response(200, json={"ticket": 0}))
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.place_market_buy(None, volume=0.1)  # type: ignore
@@ -275,10 +263,8 @@ class TestSymbolValidation:
     async def test_whitespace_only_symbol_should_be_rejected(self, config):
         """Symbol with only whitespace should be rejected."""
         with respx.mock(base_url=config.base_url, assert_all_called=False) as router:
-            router.post("/api/orders").mock(
-                return_value=httpx.Response(200, json={"ticket": 0})
-            )
-            
+            router.post("/api/orders").mock(return_value=httpx.Response(200, json={"ticket": 0}))
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.place_market_buy("   ", volume=0.1)
@@ -293,7 +279,7 @@ class TestSymbolValidation:
             route = router.post("/api/orders").mock(
                 return_value=httpx.Response(200, json={"ticket": 123})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 # These should all pass SDK validation
                 for symbol in ["EURUSD", "GBPUSD", "XAUUSD", "SPY", "BTC/USD"]:
@@ -302,6 +288,7 @@ class TestSymbolValidation:
 
 
 # ==================== wait_for_active() Edge Cases ====================
+
 
 class TestWaitForActiveEdgeCases:
     """Test edge cases in wait_for_active() timeout handling."""
@@ -313,11 +300,11 @@ class TestWaitForActiveEdgeCases:
             router.get("/api/accounts/acc-1").mock(
                 return_value=httpx.Response(200, json={"status": "connecting"})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 with pytest.raises(AccountTimeoutError) as exc_info:
                     await client.wait_for_active("acc-1", timeout=0)
-                
+
                 # Should mention timeout
                 assert "timeout" in str(exc_info.value).lower() or "0" in str(exc_info.value)
 
@@ -328,7 +315,7 @@ class TestWaitForActiveEdgeCases:
             router.get("/api/accounts/acc-1").mock(
                 return_value=httpx.Response(200, json={"status": "connecting"})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 # Negative timeout is semantically invalid
                 with pytest.raises((AccountTimeoutError, ValueError, TonpoError)):
@@ -342,15 +329,16 @@ class TestWaitForActiveEdgeCases:
             router.get("/api/accounts/acc-1/status").mock(
                 return_value=httpx.Response(200, json={"status": "connecting"})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 import time
+
                 start = time.monotonic()
                 with pytest.raises(AccountTimeoutError):
                     # Poll interval = 0.1s, timeout = 1s
                     await client.wait_for_active("acc-1", timeout=1, poll_interval=0.1)
                 elapsed = time.monotonic() - start
-                
+
                 # Should not wait significantly longer than timeout
                 # Allow some margin (< 2 seconds total)
                 assert elapsed < 2.0, f"Timeout took {elapsed}s, should be ~1s"
@@ -363,13 +351,14 @@ class TestWaitForActiveEdgeCases:
             router.get("/api/accounts/acc-1/status").mock(
                 return_value=httpx.Response(200, json={"status": "active"})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 import time
+
                 start = time.monotonic()
                 await client.wait_for_active("acc-1", timeout=60, poll_interval=5)
                 elapsed = time.monotonic() - start
-                
+
                 # Should return almost immediately (< 1 second)
                 assert elapsed < 1.0, f"Should return immediately when active, took {elapsed}s"
 
@@ -378,16 +367,16 @@ class TestWaitForActiveEdgeCases:
         """Zero poll interval should not cause infinite loop (be careful!)."""
         with respx.mock(base_url=config.base_url) as router:
             call_count = [0]
-            
+
             def side_effect(request):
                 call_count[0] += 1
                 # Return connecting first few times, then active
                 if call_count[0] < 3:
                     return httpx.Response(200, json={"status": "connecting"})
                 return httpx.Response(200, json={"status": "active"})
-            
+
             router.get("/api/accounts/acc-1/status").mock(side_effect=side_effect)
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 # Zero poll interval will poll rapidly
                 # Should still work, just be fast
@@ -400,15 +389,15 @@ class TestWaitForActiveEdgeCases:
         with respx.mock(base_url=config.base_url) as router:
             # Activate after 2 polls
             call_count = [0]
-            
+
             def side_effect(request):
                 call_count[0] += 1
                 if call_count[0] < 2:
                     return httpx.Response(200, json={"status": "connecting"})
                 return httpx.Response(200, json={"status": "active"})
-            
+
             router.get("/api/accounts/acc-1/status").mock(side_effect=side_effect)
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 # Use very long timeout (3600s = 1 hour)
                 await client.wait_for_active("acc-1", timeout=3600, poll_interval=0.1)
@@ -416,6 +405,7 @@ class TestWaitForActiveEdgeCases:
 
 
 # ==================== Position/Close Order Validation ====================
+
 
 class TestClosePositionValidation:
     """Validate close_position() parameters."""
@@ -427,16 +417,17 @@ class TestClosePositionValidation:
             route = router.post("/api/orders/close").mock(
                 return_value=httpx.Response(200, json={"ticket": 123, "success": True})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 # close_position with zero volume could mean:
                 # 1. Close full position (omit volume param)
                 # 2. Invalid input (reject)
                 # SDK behavior: omit volume if 0 is passed
                 result = await client.close_position(ticket=99999, volume=0)
-                
+
                 # Check what was actually sent
                 import json
+
                 body = json.loads(route.calls[0].request.content)
                 # Volume should NOT be in payload if 0
                 if 0 in body.values():
@@ -449,7 +440,7 @@ class TestClosePositionValidation:
             router.post("/api/orders/close").mock(
                 return_value=httpx.Response(200, json={"ticket": 123})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.close_position(ticket=99999, volume=-0.1)
@@ -459,6 +450,7 @@ class TestClosePositionValidation:
 
 
 # ==================== Modify Position Validation ====================
+
 
 class TestModifyPositionValidation:
     """Validate modify_position() parameters."""
@@ -470,7 +462,7 @@ class TestModifyPositionValidation:
             router.post("/api/orders/modify").mock(
                 return_value=httpx.Response(200, json={"ticket": 123})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     # No sl, no tp — should be rejected
@@ -488,13 +480,14 @@ class TestModifyPositionValidation:
             route = router.post("/api/orders/modify").mock(
                 return_value=httpx.Response(200, json={"ticket": 123})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 result = await client.modify_position(ticket=99999, sl=1.0800)
                 assert result.ticket == 123
-                
+
                 # Verify sl was sent, tp was not
                 import json
+
                 body = json.loads(route.calls[0].request.content)
                 assert "sl" in body
                 assert body["sl"] == 1.0800
@@ -510,12 +503,13 @@ class TestModifyPositionValidation:
             route = router.post("/api/orders/modify").mock(
                 return_value=httpx.Response(200, json={"ticket": 123})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 result = await client.modify_position(ticket=99999, tp=1.1000)
                 assert result.ticket == 123
-                
+
                 import json
+
                 body = json.loads(route.calls[0].request.content)
                 assert "tp" in body
                 assert body["tp"] == 1.1000
@@ -527,7 +521,7 @@ class TestModifyPositionValidation:
             router.post("/api/orders/modify").mock(
                 return_value=httpx.Response(200, json={"ticket": 123})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.modify_position(ticket=99999, sl=0)
@@ -542,7 +536,7 @@ class TestModifyPositionValidation:
             router.post("/api/orders/modify").mock(
                 return_value=httpx.Response(200, json={"ticket": 123})
             )
-            
+
             async with TonpoClient.for_user(config, "sk_test") as client:
                 try:
                     await client.modify_position(ticket=99999, tp=0)
@@ -553,6 +547,7 @@ class TestModifyPositionValidation:
 
 # ==================== State & Lifecycle Validation ====================
 
+
 class TestClientStateValidation:
     """Validate client state requirements."""
 
@@ -560,10 +555,10 @@ class TestClientStateValidation:
     async def test_using_client_without_start_raises_not_started_error(self, config):
         """Using client methods without start() should raise NotStartedError."""
         from tonpo.exceptions import NotStartedError
-        
+
         client = TonpoClient.for_user(config, "sk_test")
         # Don't call start()
-        
+
         with pytest.raises(NotStartedError):
             await client.health_check()
 
@@ -572,7 +567,7 @@ class TestClientStateValidation:
         """Calling stop() multiple times should be safe."""
         async with TonpoClient.for_user(config, "sk_test") as client:
             pass  # Already stopped by context manager
-        
+
         # Calling stop again should not raise
         await client.stop()
         await client.stop()  # Safe to call twice

@@ -11,7 +11,6 @@ from .exceptions import (
     TonpoConnectionError,
     TonpoError,
 )
-
 from .models import (
     AccountCredentials,
     AccountInfo,
@@ -27,6 +26,7 @@ from .websocket import WebSocketClient
 logger = logging.getLogger(__name__)
 
 HEALTHY_STATUSES: frozenset[str] = frozenset({"up", "ok", "healthy"})
+
 
 class TonpoClient:
     """
@@ -119,7 +119,7 @@ class TonpoClient:
         if status not in HEALTHY_STATUSES:
             return False, f"gateway reported status={data.get('status')!r}"
         return True, "ok"
-    
+
     async def health_check(self) -> bool:
         """Return True if the gateway is reachable and healthy.
         Use check_health() when you need the reason for a failure.
@@ -145,7 +145,7 @@ class TonpoClient:
         logger.info("Created gateway user: %s", user_id)
         return UserCredentials(gateway_user_id=user_id, api_key=api_key)
 
-    #  Account lifecycle 
+    #  Account lifecycle
 
     async def create_account(
         self,
