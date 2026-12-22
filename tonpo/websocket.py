@@ -14,7 +14,7 @@ import websockets
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
-from .exceptions import SubscriptionError, TonpoConnectionError
+from .exceptions import SubscriptionError, TonpoConnectionError, TonpoResponseError
 from .models import (
     AccountInfo,
     Candle,
